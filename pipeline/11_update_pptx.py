@@ -6,6 +6,8 @@ embedded demo video Bostonliq_Demo_3min.mp4 on the final slide (Slide 12).
 
 from pathlib import Path
 
+from lxml import etree
+from PIL import Image, ImageDraw
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
@@ -17,7 +19,23 @@ OUT_PPTX_2 = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\Optimus_FPG\deli
 SHOT_POLY = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\bostanlyk-data\derived\video_frames\raw\04_polygon_top.png")
 SHOT_TABLE = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\bostanlyk-data\derived\video_frames\raw\07_summary_table.png")
 SHOT_OVERVIEW = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\bostanlyk-data\derived\video_frames\raw\01_overview.png")
+POSTER_PLAY = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\bostanlyk-data\derived\video_frames\poster_play.png")
 VIDEO_MP4 = Path(r"C:\Users\Lenovo\Desktop\Hakaton\Optimus_FPG_Demo_Video.mp4")
+
+
+def make_video_poster(src_png: Path, dst_png: Path):
+    base = Image.open(src_png).convert("RGBA")
+    w, h = base.size
+    ov = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    d.rectangle((0, 0, w, h), fill=(15, 39, 32, 85))
+    cx, cy = w // 2, h // 2
+    r = 62
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(217, 119, 54, 240), outline=(255, 255, 255, 255), width=5)
+    tri = [(cx - 18, cy - 26), (cx - 18, cy + 26), (cx + 28, cy)]
+    d.polygon(tri, fill=(255, 255, 255, 255))
+    dst_png.parent.mkdir(parents=True, exist_ok=True)
+    Image.alpha_composite(base, ov).convert("RGB").save(dst_png)
 
 
 def replace_paragraph_text_preserve_style(shape, new_lines: list[str]):
@@ -207,15 +225,79 @@ def main():
         prs.slides[0],
     )
     if VIDEO_MP4.exists():
-        s12.shapes.add_movie(
+        if SHOT_OVERVIEW.exists():
+            make_video_poster(SHOT_OVERVIEW, POSTER_PLAY)
+        movie_shape = s12.shapes.add_movie(
             str(VIDEO_MP4),
             Inches(0.55),
-            Inches(1.72),
+            Inches(1.68),
             Inches(8.55),
             Inches(4.81),
-            poster_frame_image=str(SHOT_OVERVIEW) if SHOT_OVERVIEW.exists() else None,
+            poster_frame_image=str(POSTER_PLAY) if POSTER_PLAY.exists() else None,
             mime_type="video/mp4",
         )
+        # Patch <p:timing> with full interactive click-to-play trigger for PowerPoint
+        sld_el = s12._element
+        p_ns = "http://schemas.openxmlformats.org/presentationml/2006/main"
+        for old_t in sld_el.findall(f"{{{p_ns}}}timing"):
+            sld_el.remove(old_t)
+        spid = movie_shape.shape_id
+        timing_xml = f"""
+        <p:timing xmlns:p="{p_ns}">
+          <p:tnLst>
+            <p:par>
+              <p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot">
+                <p:childTnLst>
+                  <p:seq concurrent="1" nextAc="seek">
+                    <p:cTn id="2" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq">
+                      <p:stCondLst>
+                        <p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cond>
+                      </p:stCondLst>
+                      <p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync>
+                      <p:childTnLst>
+                        <p:par>
+                          <p:cTn id="3" fill="hold">
+                            <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                            <p:childTnLst>
+                              <p:par>
+                                <p:cTn id="4" fill="hold">
+                                  <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                                  <p:childTnLst>
+                                    <p:cmd type="call" cmd="playFrom(0.0)">
+                                      <p:cBhvr><p:cTn id="5" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cBhvr>
+                                    </p:cmd>
+                                  </p:childTnLst>
+                                </p:cTn>
+                              </p:par>
+                            </p:childTnLst>
+                          </p:cTn>
+                        </p:par>
+                      </p:childTnLst>
+                    </p:cTn>
+                    <p:nextCondLst><p:cond evt="onClick" delay="0"><p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl></p:cond></p:nextCondLst>
+                  </p:seq>
+                  <p:video>
+                    <p:cMediaNode vol="80000">
+                      <p:cTn id="6" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn>
+                      <p:tgtEl><p:spTgt spid="{spid}"/></p:tgtEl>
+                    </p:cMediaNode>
+                  </p:video>
+                </p:childTnLst>
+              </p:cTn>
+            </p:par>
+          </p:tnLst>
+        </p:timing>
+        """
+        sld_el.append(etree.fromstring(timing_xml))
+
+        # Direct clickable online MP4 link below video for web/Protected View fallback
+        lnk_box = s12.shapes.add_textbox(Inches(0.55), Inches(6.55), Inches(8.55), Inches(0.36))
+        lp = lnk_box.text_frame.paragraphs[0]
+        lr = lp.add_run()
+        lr.text = "Watch / Download Demo MP4 directly on GitHub (if Protected View disables local playback)"
+        lr.font.name = "Segoe UI"; lr.font.size = Pt(12); lr.font.bold = True; lr.font.underline = True
+        lr.font.color.rgb = RGBColor(0xB8, 0x5B, 0x20)
+        lr.hyperlink.address = "https://github.com/AcoderM-tech/Optimus_FPG/raw/main/deliverables/Optimus_FPG_Demo_Video.mp4"
 
     info_box = s12.shapes.add_shape(1, Inches(9.32), Inches(1.72), Inches(3.46), Inches(4.81))
     info_box.fill.solid()
