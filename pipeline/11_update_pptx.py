@@ -11,14 +11,13 @@ from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
 
 RAW_PPTX = Path(r"C:\Users\Lenovo\Downloads\Bostanliq_Forest_Change_Visual.pptx")
-OUT_PPTX_1 = Path(r"C:\Users\Lenovo\Desktop\Hakaton\Bostanliq_Forest_Change_Visual.pptx")
-OUT_PPTX_2 = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\Optimus_FPG\deliverables\Bostanliq_Forest_Change_Visual.pptx")
+OUT_PPTX_1 = Path(r"C:\Users\Lenovo\Desktop\Hakaton\Optimus_FPG_Bostanliq_Forest_Change.pptx")
+OUT_PPTX_2 = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\Optimus_FPG\deliverables\Optimus_FPG_Bostanliq_Forest_Change.pptx")
 
-IMG_POLY = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\bostanlyk-data\derived\live_video\raw_video")  # unused dir
 SHOT_POLY = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\bostanlyk-data\derived\video_frames\raw\04_polygon_top.png")
 SHOT_TABLE = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\bostanlyk-data\derived\video_frames\raw\07_summary_table.png")
 SHOT_OVERVIEW = Path(r"C:\Users\Lenovo\.gemini\antigravity\scratch\bostanlyk-data\derived\video_frames\raw\01_overview.png")
-VIDEO_MP4 = Path(r"C:\Users\Lenovo\Desktop\Hakaton\Bostonliq_Demo_3min.mp4")
+VIDEO_MP4 = Path(r"C:\Users\Lenovo\Desktop\Hakaton\Optimus_FPG_Demo_Video.mp4")
 
 
 def replace_paragraph_text_preserve_style(shape, new_lines: list[str]):
@@ -92,6 +91,19 @@ def add_styled_header(slide, title_text: str, subtitle_text: str, page_num: int,
 
 def main():
     prs = Presentation(str(RAW_PPTX))
+
+    # --- Slide 1: Add Optimus_FPG team/project identity prominently ---
+    s1 = prs.slides[0]
+    for sh in s1.shapes:
+        if not sh.has_text_frame:
+            continue
+        txt = sh.text_frame.text
+        if "Forest change in Bostanliq" in txt:
+            replace_paragraph_text_preserve_style(sh, ["Optimus_FPG · Forest change in Bostanliq"])
+        elif "Satellite evidence and a map" in txt:
+            replace_paragraph_text_preserve_style(
+                sh, ["Team Optimus_FPG  |  https://optimus-fpg.pages.dev/  |  Satellite inspection map"]
+            )
 
     # --- Slide 3: Update window text ---
     s3 = prs.slides[2]
@@ -189,8 +201,8 @@ def main():
     s12 = prs.slides.add_slide(blank_layout)
     add_styled_header(
         s12,
-        "Live platform & algorithm walkthrough",
-        "Embedded video tour of https://optimus-fpg.pages.dev/ (click to play)",
+        "Optimus_FPG — Live demo walkthrough",
+        "Embedded video tour (Optimus_FPG_Demo_Video.mp4) · https://optimus-fpg.pages.dev/",
         12,
         prs.slides[0],
     )
