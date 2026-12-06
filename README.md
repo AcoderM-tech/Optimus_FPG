@@ -1,5 +1,8 @@
 # Optimus_FPG — Bostanlyk Forest Monitoring Platform (Challenge 4: Deforestation Detection)
 
+**Live Web App:** https://optimus-fpg.pages.dev/  
+**Demo Video (2m 40s):** [deliverables/Bostonliq_Demo_3min.mp4](deliverables/Bostonliq_Demo_3min.mp4)
+
 An end-to-end satellite monitoring & field-inspection platform for detecting, dating, and verifying mountain forest loss and degradation (`0.1–0.5 ha+` scale) across **Bostanlyk District, Tashkent Region, Uzbekistan (2018–2025)**.
 
 ---
